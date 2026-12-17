@@ -244,3 +244,13 @@ button.btn-prime { background: var(--accent); color: #fff; }
 .transfer-receive-confirm { padding: 12px; border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--panel-brd)); border-radius: 13px; }
 .transfer-receive-confirm p { margin: 5px 0; color: var(--text-mut); font-size: 11px; line-height: 1.5; }
 .transfer-cancel { margin-top: 12px; border-color: transparent; background: transparent; color: var(--text-mut); }
+.notification-settings { margin:18px 0; padding:16px; border:1px solid var(--panel-brd); border-radius:17px; background:color-mix(in srgb, var(--accent) 4%, var(--panel-bg)); }
+.notification-settings h3 { margin:5px 0 7px; color:var(--text-main); font-size:16px; }
+.notification-settings .form-label { display:block; margin:11px 0 5px; }
+.notification-settings select { margin:0; }
+.reminder-times { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:8px; margin-top:10px; }
+.reminder-time-field { display:grid; gap:5px; color:var(--text-mut); font-size:10px; font-weight:800; }
+.reminder-time-field input { width:100%; min-height:42px; margin:0; padding:8px 10px; border:1px solid var(--panel-brd); border-radius:11px; background:var(--bg-dark); color:var(--text-main); font:inherit; }
+.reminder-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:11px; }
+.reminder-actions button { flex:1 1 150px; margin:0; }
+.level-progress-note { margin:8px 0 0; color:var(--text-mut); font-size:10px; line-height:1.4; }

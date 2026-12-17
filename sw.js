@@ -1,4 +1,4 @@
-const CACHE_NAME = 'loopie-cache-v13'; // Startmeldung ohne Dialog, aktualisierte Desktop-Navigation
+const CACHE_NAME = 'loopie-cache-v15'; // Einstellbare Tageserinnerungen und Routine-XP
 
 const ASSETS = [
   './',
@@ -58,4 +58,15 @@ self.addEventListener('message', (event) => {
   if (event.data === 'skipWaiting') {
     self.skipWaiting();
   }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = new URL(event.notification.data?.url || './', self.registration.scope).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const existing = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      return existing ? existing.focus() : self.clients.openWindow(targetUrl);
+    })
+  );
 });

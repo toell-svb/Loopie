@@ -526,6 +526,7 @@
                 <div class="level-header"><span id="txt-level">Lvl 1 · Anfänger I</span><span id="txt-xp">0 / 41 XP</span></div>
                 <div class="xp-bar-bg"><div class="xp-bar-fill" id="xp-fill"></div></div>
                 <div id="level-rank-line" class="level-rank-line"><span class="level-rank-badge">🏆 Anfänger I</span><span class="level-xp-hint">Nächstes Level: 2</span></div>
+                <p class="level-progress-note">XP gibt’s für Routinen und Meilensteine – nicht fürs bloße Öffnen.</p>
             </div>
 
             <div class="stats-grid">
@@ -852,6 +853,26 @@
                     <option value="3" selected>03:00 Uhr morgens</option>
                     <option value="5">05:00 Uhr morgens</option>
                 </select>
+
+                <section class="notification-settings" aria-labelledby="notification-settings-title">
+                    <span class="eyebrow">DEIN RHYTHMUS · DEINE ZEITEN</span>
+                    <h3 id="notification-settings-title">🔔 Tägliche Handy-Erinnerungen</h3>
+                    <p class="field-hint">Loopie fasst offene Routinen zusammen und erinnert dich zu deinen Zeiten. Keine Nachricht, wenn heute nichts mehr offen ist. Loopie muss geöffnet bleiben; im Hintergrund können sich Zeiten verschieben.</p>
+                    <label class="form-label" for="reminder-frequency">Wie oft am Tag?</label>
+                    <select id="reminder-frequency" onchange="setReminderFrequency(this.value)">
+                        <option value="1">1× am Tag</option>
+                        <option value="2">2× am Tag</option>
+                        <option value="3">3× am Tag</option>
+                        <option value="4">4× am Tag</option>
+                        <option value="5">5× am Tag</option>
+                    </select>
+                    <div id="reminder-times" class="reminder-times"></div>
+                    <div class="reminder-actions">
+                        <button type="button" class="transfer-button primary" onclick="enableHabitReminders()">Benachrichtigungen aktivieren</button>
+                        <button type="button" class="transfer-button" onclick="disableHabitReminders()">Ausschalten</button>
+                    </div>
+                    <p id="reminder-settings-status" class="transfer-status" role="status" aria-live="polite"></p>
+                </section>
                 
                 <div class="calorie-settings-box">
                     <h3 style="font-size:14px;margin-bottom:8px;">🍎 Kalorien & Ernährung</h3>

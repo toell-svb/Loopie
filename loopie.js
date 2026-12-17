@@ -47,6 +47,126 @@
             if (reminder) reminder.hidden = true;
         }
 
+        // Gerätelokale Erinnerungen laufen, solange Loopie geöffnet ist.
+        // Für Web Push bei geschlossener App wäre ein Push-Server erforderlich.
+        let habitReminderTimer = null;
+        const DEFAULT_REMINDER_TIMES = ['09:00','13:00','17:00','20:00','21:30'];
+
+        function normalizeReminderSettings() {
+            const raw = appData.settings.reminders && typeof appData.settings.reminders === 'object' ? appData.settings.reminders : {};
+            const frequency = Math.max(1, Math.min(5, parseInt(raw.frequency, 10) || 1));
+            const times = Array.isArray(raw.times) ? raw.times.slice(0, 5) : [];
+            while (times.length < frequency) times.push(DEFAULT_REMINDER_TIMES[times.length]);
+            appData.settings.reminders = {
+                enabled: !!raw.enabled,
+                frequency,
+                times: times.slice(0, frequency).map((value, index) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : DEFAULT_REMINDER_TIMES[index]),
+                sent: raw.sent && typeof raw.sent === 'object' ? raw.sent : {}
+            };
+        }
+
+        function getReminderSupportMessage() {
+            if (!window.isSecureContext || !('serviceWorker' in navigator) || !('Notification' in window)) {
+                return 'Dieser Browser unterstützt hier keine Handy-Benachrichtigungen. Öffne Loopie über HTTPS und installiere es bei iOS über Safari auf dem Home-Bildschirm.';
+            }
+            if (Notification.permission === 'denied') return 'Benachrichtigungen sind im Browser blockiert. Erlaube sie in den Website-Einstellungen.';
+            if (appData.settings.reminders.enabled && Notification.permission === 'granted') {
+                return `Aktiv · ${appData.settings.reminders.frequency} Erinnerungen pro Tag. Loopie muss geöffnet bleiben; im Hintergrund kann sich die Uhrzeit verzögern.`;
+            }
+            if (Notification.permission === 'granted') return 'Freigegeben, derzeit ausgeschaltet. Du kannst den Plan jederzeit aktivieren.';
+            return 'Noch ausgeschaltet. Beim Aktivieren fragt dein Gerät einmal nach der Benachrichtigungsfreigabe.';
+        }
+
+        function renderReminderSettings() {
+            normalizeReminderSettings();
+            const frequency = document.getElementById('reminder-frequency');
+            const times = document.getElementById('reminder-times');
+            const status = document.getElementById('reminder-settings-status');
+            const enableButton = document.querySelector('.notification-settings button[onclick="enableHabitReminders()"]');
+            if (frequency) frequency.value = String(appData.settings.reminders.frequency);
+            if (times) times.innerHTML = appData.settings.reminders.times.map((time, index) => `<label class="reminder-time-field"><span>Erinnerung ${index + 1}</span><input type="time" value="${time}" aria-label="Uhrzeit für Erinnerung ${index + 1}" onchange="saveReminderTime(${index}, this.value)"></label>`).join('');
+            if (status) status.textContent = getReminderSupportMessage();
+            if (enableButton) enableButton.textContent = appData.settings.reminders.enabled ? 'Erinnerungen sind aktiviert' : 'Benachrichtigungen aktivieren';
+        }
+
+        function setReminderFrequency(value) {
+            const settings = appData.settings.reminders;
+            const nextFrequency = Math.max(1, Math.min(5, parseInt(value, 10) || 1));
+            while (settings.times.length < nextFrequency) settings.times.push(DEFAULT_REMINDER_TIMES[settings.times.length]);
+            settings.frequency = nextFrequency;
+            settings.times = settings.times.slice(0, nextFrequency);
+            save();
+            renderReminderSettings();
+        }
+
+        function saveReminderTime(index, value) {
+            if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return;
+            appData.settings.reminders.times[index] = value;
+            save();
+        }
+
+        async function enableHabitReminders() {
+            if (!window.isSecureContext || !('serviceWorker' in navigator) || !('Notification' in window)) {
+                renderReminderSettings();
+                return;
+            }
+            let permission = Notification.permission;
+            if (permission === 'default') permission = await Notification.requestPermission();
+            appData.settings.reminders.enabled = permission === 'granted';
+            save();
+            renderReminderSettings();
+            if (appData.settings.reminders.enabled) checkScheduledHabitReminders();
+        }
+
+        function disableHabitReminders() {
+            appData.settings.reminders.enabled = false;
+            save();
+            renderReminderSettings();
+        }
+
+        async function checkScheduledHabitReminders() {
+            const settings = appData.settings?.reminders;
+            if (!settings?.enabled || !('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+            const now = new Date();
+            const minuteNow = now.getHours() * 60 + now.getMinutes();
+            const today = getLogicalDateStr();
+            const remaining = appData.habits.filter(h => {
+                if (h.mode === 'flex') {
+                    const progress = getWeeklyHabitProgress(h, today);
+                    return progress.done < progress.target;
+                }
+                return isHabitScheduledOn(h, today) && getHabitStatus(h, today) !== true;
+            });
+            const registration = await navigator.serviceWorker.ready;
+            for (const time of settings.times.slice(0, settings.frequency)) {
+                const match = /^(\d{2}):(\d{2})$/.exec(time);
+                if (!match) continue;
+                const delta = minuteNow - (Number(match[1]) * 60 + Number(match[2]));
+                if (delta < 0 || delta > 15) continue;
+                const key = `${today}:${time}`;
+                if (settings.sent[key]) continue;
+                settings.sent[key] = true;
+                save();
+                if (!remaining.length || !registration.showNotification) continue;
+                const count = remaining.length;
+                await registration.showNotification('Kleiner Loopie-Check-in', {
+                    body: `${count} ${count === 1 ? 'Routine ist' : 'Routinen sind'} noch offen. Ein kleiner Schritt zählt.`,
+                    icon: './icon-192.png',
+                    badge: './icon-192.png',
+                    tag: `loopie-routine-${key}`,
+                    data: { url: './' }
+                });
+            }
+            const cutoff = formatDateLocal(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14));
+            Object.keys(settings.sent).forEach(key => { if (key.slice(0, 10) < cutoff) delete settings.sent[key]; });
+        }
+
+        function startHabitReminderScheduler() {
+            if (habitReminderTimer) clearInterval(habitReminderTimer);
+            habitReminderTimer = setInterval(checkScheduledHabitReminders, 30000);
+            document.addEventListener('visibilitychange', checkScheduledHabitReminders);
+        }
+
         // ================= DATA & INIT =================
         let appData = { habits: [], history: {}, dayClosures: {}, weight: [], emotes: [], jokers: 0, streak: 0, bestStreak: 0, xp: 0, level: 1, settings: { resetTime: 3, theme: 'theme-light-clean', weightGoal: { mode: 'maintain', target: '' }, weightChart: { mode: 'lastN', limit: 10, month: '', year: '' }, calories: { dailyGoal: 2200, macrosEnabled: false, perfectDayRequired: false, overlayWeight: false, goalMode: 'maintain', macroGoalMode: 'grams', proteinGoal: 0, carbsGoal: 0, fatGoal: 0, proteinPct: 30, carbsPct: 40, fatPct: 30, perfectTolerance: 100, weekendBudgetEnabled: false, weekdayGoal: 2200, weekendGoal: 2200, favorites: [], profile: { sex: 'female', age: 30, height: 170, weight: 70, activity: 1.375 } } }, calories: { entries: [], xpAwardedDates: {}, foodDatabase: [] } };
         const colorPalette = ["#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#ec4899", "#ef4444", "#00f0b5", "#00a8ff", "#9d4edd", "#4ecdc4", "#ffe66d", "#1a8fe3", "#fb8500", "#2a9d8f", "#e76f51", "#b5179e", "#72efdd", "#ccff33", "#ffccd5", "#95a5a6"];
@@ -111,6 +231,7 @@
             // Abwärtskompatibel: ältere Speicherstände bekommen die neuen
             // Graph-Einstellungen, ohne bestehende Daten zu verändern.
             if(!appData.settings) appData.settings = {};
+            normalizeReminderSettings();
             if(!appData.settings.weightGoal || typeof appData.settings.weightGoal!=='object') appData.settings.weightGoal={mode:'maintain',target:''};
             if(!['lose','maintain','gain'].includes(appData.settings.weightGoal.mode)) appData.settings.weightGoal.mode='maintain';
             if(!Number.isFinite(Number(appData.settings.weightGoal.target)) || Number(appData.settings.weightGoal.target)<=0) appData.settings.weightGoal.target='';
@@ -158,6 +279,7 @@
 
             setupColorPicker(); 
             setupCustomColorPickers();
+            renderReminderSettings();
             checkDayReset(); 
             updateCalDropdown();
             renderAll();
@@ -165,6 +287,7 @@
             if(window.__quitTimerInterval) clearInterval(window.__quitTimerInterval);
             window.__quitTimerInterval=setInterval(updateQuitTimers,1000);
             checkAndShowNotification(); // Reminder-Prüfung nach dem Laden ausführen
+            startHabitReminderScheduler();
         }
 
         function save() {
@@ -1485,13 +1608,6 @@
             const tolerance=Math.max(0,Number(appData.settings?.calories?.perfectTolerance)||100);
             return total>0 && Math.abs(total-goal)<=tolerance;
         }
-        function maybeAwardCalorieXP(dateKey){
-            if(!isCalorieDayInGreen(dateKey)) return false;
-            if(appData.calories.xpAwardedDates[dateKey]) return false;
-            appData.calories.xpAwardedDates[dateKey]=true;
-            awardXP(20); save();
-            return true;
-        }
         function shiftDateKey(key, delta){
             const d=new Date(`${key}T12:00:00`);
             if(isNaN(d.getTime())) return getLogicalDateStr();
@@ -1618,7 +1734,6 @@
             if(entry.calories<=0) return null;
             appData.calories.entries.push(entry);
             rememberFood(entry.name,entry.calories,entry);
-            maybeAwardCalorieXP(dateKey);
             syncCalorieMirror(); save();
             return entry;
         }
@@ -1825,7 +1940,6 @@
             renderCalorieFoodChips();renderCalorieMacros();renderCalorieTodayList();renderCalorieWeek();renderCalorieWeightCorrelation();
             const mi=document.getElementById('macro-inputs');if(mi)mi.style.display=appData.settings.calories.macrosEnabled?'block':'none';
             const overlay=document.getElementById('weight-calorie-overlay-toggle');if(overlay)overlay.checked=!!appData.settings.calories.overlayWeight;
-            maybeAwardCalorieXP(calorieSelectedDate);
         }
         function focusCalorieForm(meal){const sel=document.getElementById('calorie-meal-select');if(sel)sel.value=meal||'snacks';document.getElementById('calorie-food-name')?.focus();}
         function escapeHtml(str){return String(str).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
