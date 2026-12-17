@@ -1,6 +1,8 @@
 {
   "short_name": "Loopie",
-  "name": "Loopie Habit Tracker",
+  "name": "Loopie · Routinen, die bleiben",
+  "description": "Gewohnheiten, Streaks und Fortschritt – privat auf deinem Gerät.",
+  "categories": ["health", "lifestyle", "productivity"],
   "icons": [
     {
       "src": "icon-192.png",
@@ -14,8 +16,9 @@
     }
   ],
   "start_url": "./index.html",
-  "background_color": "#121212",
-  "theme_color": "#121212",
+  "background_color": "#F5F6F1",
+  "theme_color": "#F5F6F1",
+  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait"
+  "orientation": "any"
 }

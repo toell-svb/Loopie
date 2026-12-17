@@ -1,8 +1,10 @@
-const CACHE_NAME = 'loopie-cache-v10'; // Neue Version für das Backup- & Reminder-Update
+const CACHE_NAME = 'loopie-cache-v13'; // Startmeldung ohne Dialog, aktualisierte Desktop-Navigation
 
 const ASSETS = [
   './',
   './index.html',
+  './loopie.css',
+  './loopie.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
