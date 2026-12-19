@@ -1,0 +1,38 @@
+.tutorial-dialog { position:fixed; inset:0; margin:0; padding:0; border:0; width:100%; height:100%; height:100dvh; max-width:none; max-height:none; background:transparent; color:var(--text-main); overflow:hidden; }
+.tutorial-dialog::backdrop { background:transparent; }
+.tutorial-dialog.is-intro,.tutorial-dialog.no-target { background:rgba(22,35,28,.58); }
+.tutorial-dialog [hidden] { display:none !important; }
+.tutorial-spotlight { position:fixed; pointer-events:none; border:2px solid #e6bf74; border-radius:14px; box-shadow:0 0 0 9999px rgba(22,35,28,.60); }
+.tutorial-card { position:fixed; bottom:max(14px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(460px,calc(100% - 24px)); max-height:55dvh; overflow:auto; padding:20px; border:1px solid var(--panel-brd); border-radius:20px; background:var(--panel-bg); box-shadow:0 16px 55px rgba(19,35,25,.25); }
+.tutorial-dialog.is-intro .tutorial-card { top:50%; bottom:auto; transform:translate(-50%,-50%); max-height:calc(100dvh - 24px); }
+.tutorial-intro-top,.tutorial-actions,.tutorial-settings-card { display:flex; align-items:center; gap:9px; }
+.tutorial-intro-top,.tutorial-settings-card { justify-content:space-between; }
+.tutorial-kicker { color:var(--accent); font-size:10px; font-weight:800; letter-spacing:.14em; }
+.tutorial-card h2 { margin:7px 0 5px; font-size:clamp(23px,5vw,30px); line-height:1.15; font-weight:800; letter-spacing:-.035em; text-transform:none; color:var(--text-main); }
+.tutorial-card p,.tutorial-settings-card p { color:var(--text-mut); font-size:14px; line-height:1.5; margin:6px 0 12px; }
+.tutorial-close { width:34px; height:34px; border:1px solid var(--panel-brd); border-radius:10px; background:var(--bg-dark); color:var(--text-main); font-size:23px; cursor:pointer; }
+.tutorial-hero { display:block; width:100%; height:auto; image-rendering:pixelated; border-radius:12px; margin:12px 0 4px; border:1px solid var(--panel-brd); }
+.tutorial-art-caption { display:block; color:var(--text-mut); font-size:10px; text-align:right; }
+.tutorial-card .tutorial-preview-note { padding:7px 9px; border-radius:8px; background:var(--bg-dark); font-size:11px; }
+.tutorial-card form label small { color:var(--text-mut); font-weight:500; }
+.tutorial-explore-actions { display:flex; flex-wrap:wrap; gap:7px; }
+.tutorial-card form label { display:block; color:var(--text-main); font-weight:750; font-size:13px; margin:8px 0 5px; }
+.tutorial-card form input { width:100%; margin:0; background:var(--bg-dark); border:1px solid var(--panel-brd); color:var(--text-main); border-radius:10px; padding:11px 12px; font-size:16px; }
+.tutorial-actions { flex-wrap:wrap; margin-top:14px; }
+.tutorial-primary,.tutorial-link,.tutorial-visit,.tutorial-settings-button { cursor:pointer; font-weight:750; font-size:13px; }
+.tutorial-primary,.tutorial-settings-button { padding:10px 15px; border:0; border-radius:10px; background:var(--accent); color:var(--panel-bg); }
+.tutorial-link { padding:9px 5px; border:0; background:transparent; color:var(--text-mut); }
+.tutorial-skip { margin-left:auto; }
+.tutorial-visit { padding:8px 10px; border:1px solid var(--panel-brd); border-radius:9px; background:var(--bg-dark); color:var(--text-main); }
+.tutorial-progress { height:5px; overflow:hidden; background:var(--bg-dark); border-radius:999px; margin:7px 0 12px; }
+.tutorial-progress i { display:block; height:100%; border-radius:inherit; background:var(--accent); }
+.tutorial-settings-card { flex-wrap:wrap; }
+.tutorial-settings-card h3 { margin:4px 0 0; color:var(--text-main); }
+.tutorial-settings-card p { font-size:12px; margin:3px 0 0; }
+.tutorial-settings-button { width:auto; margin:0; }
+.tutorial-resume { position:fixed; z-index:900; bottom:calc(76px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:10px; padding:9px 12px; border:1px solid var(--panel-brd); border-radius:14px; background:var(--panel-bg); box-shadow:0 10px 35px rgba(19,35,25,.22); white-space:nowrap; }
+.tutorial-resume[hidden] { display:none !important; }
+.tutorial-resume span { font-size:12px; font-weight:750; color:var(--text-main); }
+@media(max-width:420px) {
+  .tutorial-card { padding:16px; border-radius:16px; }
+}

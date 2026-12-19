@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Loopie · Deine Routinen</title>
+    <script>
+        // A preview uses its own browser storage and never replaces a normal save.
+        window.LOOPIE_PREVIEW = new URLSearchParams(location.search).get('preview') === '100';
+        window.loopieStorageKey = key => window.LOOPIE_PREVIEW ? 'loopieRpgPreviewV1:' + key : key;
+        window.LOOPIE_FIRST_VISIT = !localStorage.getItem(loopieStorageKey('coreHabitDataPro'));
+    </script>
     <meta name="description" content="Deine Routinen, dein Rhythmus: Gewohnheiten, Streaks und Fortschritt – privat auf deinem Gerät gespeichert.">
     <meta name="apple-mobile-web-app-title" content="Loopie">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -368,6 +374,8 @@
         #confetti { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 999; display: none; }
     </style>
     <link rel="stylesheet" href="loopie.css">
+<link rel="stylesheet" href="loopie-rpg.css?v=18">
+<link rel="stylesheet" href="loopie-tutorial.css?v=18">
 </head>
 <body class="theme-light-clean">
     <div class="app-topbar">
@@ -383,7 +391,7 @@
         <div class="drawer-scroll">
             <div class="drawer-profile">
                 <div class="drawer-profile-top">
-                    <div id="drawer-avatar" class="drawer-avatar">🌱</div>
+                    <div id="drawer-avatar" class="drawer-avatar" aria-hidden="true"><span id="drawer-rank-icon">🌱</span><canvas id="drawer-rpg-portrait" hidden></canvas></div>
                     <div>
                         <div id="drawer-level-name" class="drawer-level-name">Lvl 1 · Anfänger I</div>
                         <div class="drawer-level-sub">Dein Loopie-Status</div>
@@ -403,6 +411,7 @@
                 <button class="drawer-nav-btn" onclick="drawerNavigate('weight')"><span class="drawer-nav-icon">⚖️</span><span>Gewicht</span></button>
                 <button class="drawer-nav-btn" onclick="drawerNavigate('calories')"><span class="drawer-nav-icon">🍎</span><span>Kalorien & Ernährung</span></button>
                 <button class="drawer-nav-btn" onclick="drawerNavigate('settings')"><span class="drawer-nav-icon">⚙️</span><span>Setup & Optionen</span></button>
+                <button class="drawer-nav-btn" onclick="startLoopieTutorial()"><span class="drawer-nav-icon">◈</span><span>Loopie-Tutorial</span></button>
             </div>
         </div>
         <div class="drawer-footer">
@@ -414,9 +423,9 @@
     </aside>
 
     <script>
-        if(localStorage.getItem('coreHabitDataPro')) {
+        if(localStorage.getItem(loopieStorageKey('coreHabitDataPro'))) {
             try {
-                let initialData = JSON.parse(localStorage.getItem('coreHabitDataPro'));
+                let initialData = JSON.parse(localStorage.getItem(loopieStorageKey('coreHabitDataPro')));
                 if(initialData.settings && initialData.settings.theme) {
                     document.body.className = initialData.settings.theme;
                 }
@@ -522,11 +531,18 @@
                 <div class="welcome-progress-copy"><strong id="daily-progress-count">0 von 0 Routinen</strong><span id="daily-progress-message">Jeder Anfang zählt.</span></div>
             </section>
 
-            <div class="level-box">
+            <div class="level-box rpg-level-trigger" role="button" tabindex="0" aria-label="Welt und Charakter gestalten" onclick="openLoopieRpg()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLoopieRpg();}">
                 <div class="level-header"><span id="txt-level">Lvl 1 · Anfänger I</span><span id="txt-xp">0 / 41 XP</span></div>
                 <div class="xp-bar-bg"><div class="xp-bar-fill" id="xp-fill"></div></div>
                 <div id="level-rank-line" class="level-rank-line"><span class="level-rank-badge">🏆 Anfänger I</span><span class="level-xp-hint">Nächstes Level: 2</span></div>
                 <p class="level-progress-note">XP gibt’s für Routinen und Meilensteine – nicht fürs bloße Öffnen.</p>
+                <div class="rpg-level-footer">
+                    <span class="rpg-level-hint" id="rpg-level-hint">Spielbereich öffnen</span>
+                    <div class="rpg-level-preview" aria-hidden="true">
+                        <canvas id="rpg-level-scene"></canvas>
+                        <span id="rpg-level-scene-label">Beispielwelt</span>
+                    </div>
+                </div>
             </div>
 
             <div class="stats-grid">
@@ -774,6 +790,11 @@
 
         <div id="view-settings" class="view">
             <header><h1>Neu & Setup</h1></header>
+
+            <section class="card tutorial-settings-card">
+                <div><span class="eyebrow">EINSTIEG</span><h3>Profil &amp; Tutorial</h3><p id="tutorial-profile-name">Dein Name ist noch nicht eingetragen.</p></div>
+                <button type="button" class="tutorial-settings-button" onclick="startLoopieTutorial()">Tutorial starten</button>
+            </section>
             
             <div class="card" style="border: 1px solid var(--accent);">
                 <h3 style="margin-bottom:12px; font-size:15px;">➕ Neues Habit anlegen</h3>
@@ -886,7 +907,7 @@
                 <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--accent, #ccc); opacity: 0.3;">
 
                 <div class="backup-options" style="margin-top: 20px; margin-bottom: 20px; padding: 15px; border: 1px dashed var(--accent, #ccc); border-radius: 8px; text-align: center;">
-                    <h4 style="margin-top: 0; margin-bottom: 5px;">💾 Datensicherung</h4>
+                    <h4 id="tutorial-backup-title" style="margin-top: 0; margin-bottom: 5px;">💾 Datensicherung</h4>
                     <p style="font-size: 0.85rem; opacity: 0.8; margin-bottom: 10px;">Loopie speichert Änderungen automatisch in diesem Browser. Für ein neues Gerät kannst du eine Backup-Datei laden und dort wieder einlesen.</p>
                     <p id="autosave-status" class="autosave-status" role="status">Automatische Speicherung auf diesem Gerät ist aktiv.</p>
                     <button onclick="exportLoopieBackup()" style="padding: 8px 12px; margin-right: 10px; cursor: pointer; border-radius: 5px; border: 1px solid var(--accent, #ccc); background: transparent; color: inherit;">Daten herunterladen</button>
@@ -947,6 +968,41 @@
 
 
 
-    <script src="loopie.js" defer></script>
+    <dialog id="rpg-dialog" class="rpg-dialog" aria-labelledby="rpg-title">
+        <div class="rpg-dialog-inner">
+            <header class="rpg-header">
+                <div><span class="rpg-eyebrow">LOOPIE · PERSONAL RPG</span><h2 id="rpg-title">Dein Spielbereich</h2><p id="rpg-subtitle"></p></div>
+                <button type="button" class="rpg-close" data-action="close" aria-label="Spielbereich schließen">×</button>
+            </header>
+            <nav class="rpg-tabs" role="tablist" aria-label="Spielbereich">
+                <button type="button" role="tab" data-tab="character" aria-selected="false">Charakter</button>
+                <button type="button" role="tab" data-tab="room" aria-selected="true">Raum</button>
+            </nav>
+            <div class="rpg-preview-tools" id="rpg-preview-tools" hidden>
+                <button type="button" class="rpg-quiet" data-action="tutorial">Tutorial testen</button>
+                <button type="button" class="rpg-quiet" data-action="reset">Testspielstand zurücksetzen</button>
+            </div>
+            <div id="rpg-content" class="rpg-content"></div>
+            <footer class="rpg-footer">
+                <span>Alle Belohnungen sind kosmetisch.</span>
+            </footer>
+        </div>
+    </dialog>
+
+    <dialog id="tutorial-dialog" class="tutorial-dialog" aria-labelledby="tutorial-title">
+        <div id="tutorial-spotlight" class="tutorial-spotlight" aria-hidden="true" hidden></div>
+        <section id="tutorial-card" class="tutorial-card"></section>
+    </dialog>
+    <aside id="tutorial-resume" class="tutorial-resume" aria-label="Pausierte Führung" hidden>
+        <span>Führung pausiert</span>
+        <button type="button" class="tutorial-primary" id="tutorial-resume-button">Zur Führung</button>
+        <button type="button" class="tutorial-link" id="tutorial-end-button">Beenden</button>
+    </aside>
+
+    <script src="loopie-rpg-core.js?v=18" defer></script>
+    <script src="loopie-pixel.js?v=18" defer></script>
+    <script src="loopie.js?v=18" defer></script>
+    <script src="loopie-rpg-ui.js?v=18" defer></script>
+    <script src="loopie-tutorial.js?v=18" defer></script>
 </body>
 </html>

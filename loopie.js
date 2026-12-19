@@ -1,5 +1,5 @@
 // Service Worker Registrierung und Update-Banner Logik
-        if ('serviceWorker' in navigator) {
+        if (!window.LOOPIE_PREVIEW && 'serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js').then((reg) => {
                 if (reg.waiting) { showUpdateBanner(reg.waiting); }
                 reg.addEventListener('updatefound', () => {
@@ -32,13 +32,13 @@
 
         // ================= WÖCHENTLICHES CHECK-IN (REMINDER) =================
         function checkAndShowNotification() {
-            const lastCheckInStr = localStorage.getItem('loopieLastCheckIn');
+            const lastCheckInStr = localStorage.getItem(loopieStorageKey('loopieLastCheckIn'));
             const now = new Date().getTime();
             const oneWeek = 7 * 24 * 60 * 60 * 1000;
             if (!lastCheckInStr || (now - Number(lastCheckInStr) > oneWeek)) {
                 const reminder = document.getElementById('weekly-checkin-reminder');
                 if (reminder) reminder.hidden = false;
-                localStorage.setItem('loopieLastCheckIn', now.toString());
+                localStorage.setItem(loopieStorageKey('loopieLastCheckIn'), now.toString());
             }
         }
 
@@ -198,8 +198,8 @@
         }
 
         window.onload = function() {
-            if(localStorage.getItem('coreHabitDataPro')) {
-                let loaded = JSON.parse(localStorage.getItem('coreHabitDataPro'));
+            if(localStorage.getItem(loopieStorageKey('coreHabitDataPro'))) {
+                let loaded = JSON.parse(localStorage.getItem(loopieStorageKey('coreHabitDataPro')));
                 Object.keys(loaded.history).forEach(date => {
                     if(Array.isArray(loaded.history[date])) {
                         let newDay = {};
@@ -291,7 +291,12 @@
         }
 
         function save() {
-            localStorage.setItem('coreHabitDataPro', JSON.stringify(appData));
+            if(appData.rpg && window.LoopieRpgCore) {
+                appData.rpg=window.LoopieRpgCore.normalize(appData.rpg);
+                window.LoopieRpgCore.reconcile(appData.rpg,appData.rpg.world,appData.level);
+            }
+            localStorage.setItem(loopieStorageKey('coreHabitDataPro'), JSON.stringify(appData));
+            if(appData.rpg && window.updateLoopieRpgBadge) window.updateLoopieRpgBadge();
             const status=document.getElementById('autosave-status');
             if(status) status.textContent=`Automatisch auf diesem Gerät gespeichert · ${new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}`;
         }
@@ -1054,6 +1059,9 @@
 
         function renderTodayWelcome(){
             const today=getLogicalDateStr();
+            const welcomeTitle=document.getElementById('today-welcome-title');
+            const profileName=String(appData.onboarding?.name||'').trim();
+            if(welcomeTitle) welcomeTitle.textContent=profileName?`Hallo, ${profileName}!`:'Kleine Schritte zählen.';
             const due=appData.habits.filter(h=>h.mode!=='flex'&&isHabitScheduledOn(h,today));
             const done=due.filter(h=>getHabitStatus(h,today)===true).length;
             const pct=due.length?Math.round(done/due.length*100):0;
@@ -1562,7 +1570,7 @@
                 const grouped={};
                 appData.calories.entries.forEach(e=>{(grouped[e.dateKey]||(grouped[e.dateKey]=[])).push({id:e.id,name:e.name,kcal:e.calories,category:e.meal,protein:e.protein||0,carbs:e.carbs||0,fat:e.fat||0,dateKey:e.dateKey,timestamp:e.timestamp});});
                 appData.calories.logs=grouped;
-                localStorage.setItem('loopie_calorie_entries', JSON.stringify(appData.calories.entries));
+                localStorage.setItem(loopieStorageKey('loopie_calorie_entries'), JSON.stringify(appData.calories.entries));
             } catch(e) {}
         }
 
@@ -1570,7 +1578,7 @@
             ensureCalorieData();
             if(appData.calories.entries.length) return;
             try {
-                const raw=localStorage.getItem('loopie_calorie_entries');
+                const raw=localStorage.getItem(loopieStorageKey('loopie_calorie_entries'));
                 if(!raw) return;
                 const parsed=JSON.parse(raw);
                 const arr=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.entries)?parsed.entries:[]);
@@ -1949,7 +1957,7 @@
             const level=Number(appData.level)||1;
             const info=getLevelProgress(appData.xp);
             const rank=getRankInfo(level);
-            const ids={name:'drawer-level-name',xp:'drawer-xp-text',fill:'drawer-xp-fill',j:'drawer-jokers',s:'drawer-streak',e:'drawer-emote-count',a:'drawer-avatar'};
+            const ids={name:'drawer-level-name',xp:'drawer-xp-text',fill:'drawer-xp-fill',j:'drawer-jokers',s:'drawer-streak',e:'drawer-emote-count',a:'drawer-rank-icon'};
             const el=id=>document.getElementById(ids[id]);
             if(el('name')) el('name').textContent=`Lvl ${level} · ${rank.label}`;
             if(el('xp')) el('xp').textContent=level>=LOOPIE_MAX_LEVEL?'MAX / 1000':`${Math.floor(info.current)} / ${info.needed} XP`;
@@ -2484,7 +2492,7 @@
         }
 
         function saveSettings() { appData.settings.resetTime = parseInt(document.getElementById('setting-reset-time').value); save(); renderAll(); }
-        function clearAllData() { if(confirm('Sicher, dass du ALLES löschen willst?')) { localStorage.removeItem('coreHabitDataPro');
+        function clearAllData() { if(confirm('Sicher, dass du ALLES löschen willst?')) { localStorage.removeItem(loopieStorageKey('coreHabitDataPro'));
             location.reload(); } }
         
         function showMilestoneToast(title,message) {
@@ -2667,8 +2675,8 @@
             if(!pendingTransferData) return;
             if(!confirm('Die vorhandenen Loopie-Daten in diesem Browser werden durch den empfangenen Stand ersetzt. Auf anderem Gerät gespeicherte Daten bleiben davon unberührt. Jetzt übernehmen?')) return;
             try{
-                localStorage.setItem('coreHabitDataPro',JSON.stringify(pendingTransferData));
-                localStorage.setItem('loopie_calorie_entries',JSON.stringify(pendingTransferData.calories?.entries||[]));
+                localStorage.setItem(loopieStorageKey('coreHabitDataPro'),JSON.stringify(pendingTransferData));
+                localStorage.setItem(loopieStorageKey('loopie_calorie_entries'),JSON.stringify(pendingTransferData.calories?.entries||[]));
                 setTransferStatus('Daten übernommen. Loopie lädt mit dem übertragenen Stand neu …');
                 pendingTransferData=null;
                 setTimeout(()=>window.location.reload(),350);
@@ -2692,7 +2700,7 @@
             try {
                 syncCalorieMirror();
                 save();
-                const parsed=JSON.parse(localStorage.getItem('coreHabitDataPro')||'{}');
+                const parsed=JSON.parse(localStorage.getItem(loopieStorageKey('coreHabitDataPro'))||'{}');
                 // Die vollständige appData-Struktur enthält jetzt auch Tagebuch, Speisen-Datenbank und Ziele.
                 parsed.calorieStorageKey='loopie_calorie_entries';
                 parsed.calorieEntriesMirror=appData.calories?.entries||[];
@@ -2730,8 +2738,8 @@
                     }
                     delete parsed.calorieStorageKey;delete parsed.calorieEntriesMirror;delete parsed.calorieFoodDatabase;delete parsed.calorieSettings;
                     if(!confirm('Die vorhandenen Loopie-Daten dieses Browsers werden durch das Backup ersetzt. Auf anderen Geräten gespeicherte Daten bleiben davon unberührt. Backup jetzt einlesen?')) return;
-                    localStorage.setItem('coreHabitDataPro',JSON.stringify(parsed));
-                    localStorage.setItem('loopie_calorie_entries',JSON.stringify(parsed.calories?.entries||[]));
+                    localStorage.setItem(loopieStorageKey('coreHabitDataPro'),JSON.stringify(parsed));
+                    localStorage.setItem(loopieStorageKey('loopie_calorie_entries'),JSON.stringify(parsed.calories?.entries||[]));
                     alert("Backup erfolgreich wiederhergestellt! Loopie wird jetzt neu geladen...");
                     window.location.reload();
                 }catch(error){alert("Fehler beim Lesen der Datei. Bist du sicher, dass es eine Loopie-Backup-JSON-Datei ist?");console.error("Import Fehler:",error);}

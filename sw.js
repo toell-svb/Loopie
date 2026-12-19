@@ -1,10 +1,16 @@
-const CACHE_NAME = 'loopie-cache-v15'; // Einstellbare Tageserinnerungen und Routine-XP
+const CACHE_NAME = 'loopie-cache-v18'; // Pixel-Welten und Einstiegstutorial
 
 const ASSETS = [
   './',
   './index.html',
   './loopie.css',
-  './loopie.js',
+  './loopie.js?v=18',
+  './loopie-rpg-core.js?v=18',
+  './loopie-pixel.js?v=18',
+  './loopie-rpg-ui.js?v=18',
+  './loopie-rpg.css?v=18',
+  './loopie-tutorial.js?v=18',
+  './loopie-tutorial.css?v=18',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
